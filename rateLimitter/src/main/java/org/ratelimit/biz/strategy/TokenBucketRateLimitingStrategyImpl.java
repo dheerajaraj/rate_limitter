@@ -1,12 +1,13 @@
 package org.ratelimit.biz.strategy;
 
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import org.ratelimit.biz.entity.BucketDetails;
 import org.ratelimit.biz.entity.RequestDetails;
+import org.ratelimit.config.ExecutorServiceConfig;
 
 import java.util.HashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class TokenBucketRateLimitingStrategyImpl implements RateLimitingStrategy {
 
@@ -17,20 +18,23 @@ public class TokenBucketRateLimitingStrategyImpl implements RateLimitingStrategy
 
     private TokenBucketRateLimitingStrategyImpl() {
         this.buckets = new HashMap<>();
-        executor = Executors.newSingleThreadExecutor();
-        TokenBucketUpdateTokenJob job = new TokenBucketUpdateTokenJob(buckets);
-        executor.submit(job);
+        executor = ExecutorServiceConfig.getExecutor();
     }
 
     @Override
     public boolean allow(RequestDetails request) {
         String key = generateKey(request);
-        this.buckets.computeIfAbsent(key, k -> new BucketDetails(request));
+        if (!this.buckets.containsKey(key)) {
+            BucketDetails newDetail = new BucketDetails(request);
+            this.buckets.put(key, newDetail);
+            this.executor.submit(newDetail);
+        }
         boolean result = this.buckets.get(key).decrementCounter();
         System.out.println(String.format("Taken a token for key: %s and token count: %d", key, this.buckets.get(key).getCounter()));
         return result;
     }
 
+    @PostConstruct
     public void close() {
         this.executor.shutdownNow();
     }
