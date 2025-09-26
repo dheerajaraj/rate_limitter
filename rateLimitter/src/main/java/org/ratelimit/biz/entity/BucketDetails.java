@@ -6,10 +6,12 @@ import lombok.Setter;
 import java.time.Instant;
 
 @Getter
-public class BucketDetails extends RequestDetails {
+public class BucketDetails extends RequestDetails implements Runnable {
 
     private int counter;
-    private static final int DEFAULT_UPPER_LIMIT_MINUTE = 2;
+    private static final int DEFAULT_UPPER_LIMIT_MINUTE = 20;
+    private static final int DEFAULT_THRESHOLD_BUCKET_SIZE = 4;
+    private static final int DEFAULT_TTL_MILLISEC = 5 * 60 * 1000;
 
 
     public BucketDetails(RequestDetails requestDetails) {
@@ -32,11 +34,33 @@ public class BucketDetails extends RequestDetails {
      * Refilled every minute
      */
     public void refillCounter() {
-        if(this.counter == DEFAULT_UPPER_LIMIT_MINUTE) {
+        if (this.counter > DEFAULT_THRESHOLD_BUCKET_SIZE) {
             return;
         }
         synchronized (this) {
+            if (this.counter <= DEFAULT_THRESHOLD_BUCKET_SIZE) {
                 this.counter = DEFAULT_UPPER_LIMIT_MINUTE;
+            }
+        }
+    }
+
+    public synchronized boolean closeIfExpired() {
+        if((Instant.now().toEpochMilli() - this.getTs()) > DEFAULT_TTL_MILLISEC){
+            Thread.currentThread().interrupt();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void run() {
+        while (!Thread.interrupted()) {
+            try {
+                Thread.sleep(200);
+                refillCounter();
+            } catch (InterruptedException e) {
+                return;
+            }
         }
     }
 }

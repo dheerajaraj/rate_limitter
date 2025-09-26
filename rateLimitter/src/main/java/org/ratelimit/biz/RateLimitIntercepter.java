@@ -2,7 +2,7 @@ package org.ratelimit.biz;
 
 import org.ratelimit.biz.entity.RequestDetails;
 import org.ratelimit.biz.strategy.RateLimitingStrategy;
-import org.ratelimit.biz.strategy.TokenBucketRateLimitingStrategyImpl;
+import org.ratelimit.biz.strategy.TokenBucketRateLimiting.TokenBucketRateLimitingStrategyImpl;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;

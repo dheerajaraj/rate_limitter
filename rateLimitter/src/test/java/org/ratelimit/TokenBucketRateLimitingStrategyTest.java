@@ -1,14 +1,7 @@
 package org.ratelimit;
 
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-import org.ratelimit.biz.entity.RequestDetails;
-import org.ratelimit.biz.strategy.TokenBucketRateLimitingStrategyImpl;
-
-import java.util.HashMap;
-import java.util.LinkedList;
+import org.ratelimit.biz.strategy.TokenBucketRateLimiting.TokenBucketRateLimitingStrategyImpl;
 
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 public class TokenBucketRateLimitingStrategyTest {
