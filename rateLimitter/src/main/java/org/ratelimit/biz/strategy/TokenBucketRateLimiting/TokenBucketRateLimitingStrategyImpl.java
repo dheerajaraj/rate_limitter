@@ -7,31 +7,40 @@ import org.ratelimit.biz.entity.RequestDetails;
 import org.ratelimit.biz.strategy.RateLimitingStrategy;
 import org.ratelimit.config.ExecutorServiceConfig;
 
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 
 public class TokenBucketRateLimitingStrategyImpl implements RateLimitingStrategy {
 
+    // TODO: Replace Map with ThreadSafeUpdatesToLinkedHashMap
     @Getter
-    private final HashMap<String, BucketDetails> buckets;
+    private final Map<String, BucketDetails> buckets;
     private static TokenBucketRateLimitingStrategyImpl INSTANCE;
     private final ExecutorService executor;
 
     private TokenBucketRateLimitingStrategyImpl() {
-        this.buckets = new HashMap<>();
+        this.buckets = Collections.synchronizedMap(new LinkedHashMap<>(2000));
         executor = ExecutorServiceConfig.getExecutor();
     }
 
     @Override
     public boolean allow(RequestDetails request) {
         String key = generateKey(request);
-        if (!this.buckets.containsKey(key)) {
+        boolean result;
+        if (!buckets.containsKey(key)) {
             BucketDetails newDetail = new BucketDetails(request);
             this.buckets.put(key, newDetail);
             this.executor.submit(newDetail);
+            result = newDetail.decrementCounter();
+            System.out.println(String.format("Taken a token for key: %s and token count: %d", key, newDetail.getCounter()));
+        } else {
+            BucketDetails details = this.buckets.remove(key);
+            this.buckets.put(key, details);
+            result = details.decrementCounter();
+            System.out.println(String.format("Taken a token for key: %s and token count: %d", key, details.getCounter()));
         }
-        boolean result = this.buckets.get(key).decrementCounter();
-        System.out.println(String.format("Taken a token for key: %s and token count: %d", key, this.buckets.get(key).getCounter()));
         return result;
     }
 

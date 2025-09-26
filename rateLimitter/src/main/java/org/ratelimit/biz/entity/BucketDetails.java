@@ -11,6 +11,7 @@ public class BucketDetails extends RequestDetails implements Runnable {
     private int counter;
     private static final int DEFAULT_UPPER_LIMIT_MINUTE = 20;
     private static final int DEFAULT_THRESHOLD_BUCKET_SIZE = 4;
+    private static final int DEFAULT_TTL_MILLISEC = 5 * 60 * 1000;
 
 
     public BucketDetails(RequestDetails requestDetails) {
@@ -43,9 +44,17 @@ public class BucketDetails extends RequestDetails implements Runnable {
         }
     }
 
+    public synchronized boolean closeIfExpired() {
+        if((Instant.now().toEpochMilli() - this.getTs()) > DEFAULT_TTL_MILLISEC){
+            Thread.currentThread().interrupt();
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public void run() {
-        while (true) {
+        while (!Thread.interrupted()) {
             try {
                 Thread.sleep(200);
                 refillCounter();
