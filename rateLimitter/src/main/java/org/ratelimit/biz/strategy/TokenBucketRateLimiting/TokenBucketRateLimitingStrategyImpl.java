@@ -1,9 +1,10 @@
-package org.ratelimit.biz.strategy;
+package org.ratelimit.biz.strategy.TokenBucketRateLimiting;
 
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import org.ratelimit.biz.entity.BucketDetails;
 import org.ratelimit.biz.entity.RequestDetails;
+import org.ratelimit.biz.strategy.RateLimitingStrategy;
 import org.ratelimit.config.ExecutorServiceConfig;
 
 import java.util.HashMap;

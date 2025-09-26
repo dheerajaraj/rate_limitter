@@ -1,4 +1,4 @@
-package org.ratelimit.biz.strategy;
+package org.ratelimit.biz.strategy.TokenBucketRateLimiting;
 
 import org.ratelimit.biz.entity.BucketDetails;
 
