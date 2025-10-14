@@ -9,18 +9,20 @@ import java.time.Instant;
 public class BucketDetails extends RequestDetails implements Runnable {
 
     private int counter;
+    private final Object counterLock;
     private static final int DEFAULT_UPPER_LIMIT_MINUTE = 20;
-    private static final int DEFAULT_THRESHOLD_BUCKET_SIZE = 4;
     private static final int DEFAULT_TTL_MILLISEC = 5 * 60 * 1000;
+    private static final int DEFAULT_REFILL_TIME_MILLISEC = 200;
 
 
     public BucketDetails(RequestDetails requestDetails) {
         super(requestDetails.requestId, requestDetails.service, requestDetails.ipAddress, requestDetails.userId);
         this.counter = DEFAULT_UPPER_LIMIT_MINUTE;
+        counterLock = new Object();
     }
 
     public boolean decrementCounter() {
-        synchronized (this) {
+        synchronized (this.counterLock) {
             if (this.counter == 0) {
                 return false;
             }
@@ -31,21 +33,16 @@ public class BucketDetails extends RequestDetails implements Runnable {
     }
 
     /**
-     * Refilled every minute
+     * Refill bucket
      */
     public void refillCounter() {
-        if (this.counter > DEFAULT_THRESHOLD_BUCKET_SIZE) {
-            return;
-        }
-        synchronized (this) {
-            if (this.counter <= DEFAULT_THRESHOLD_BUCKET_SIZE) {
-                this.counter = DEFAULT_UPPER_LIMIT_MINUTE;
-            }
+        synchronized (this.counterLock) {
+            this.counter++;
         }
     }
 
     public synchronized boolean closeIfExpired() {
-        if((Instant.now().toEpochMilli() - this.getTs()) > DEFAULT_TTL_MILLISEC){
+        if ((Instant.now().toEpochMilli() - this.getTs()) > DEFAULT_TTL_MILLISEC) {
             Thread.currentThread().interrupt();
             return true;
         }
@@ -56,7 +53,7 @@ public class BucketDetails extends RequestDetails implements Runnable {
     public void run() {
         while (!Thread.interrupted()) {
             try {
-                Thread.sleep(200);
+                Thread.sleep(DEFAULT_REFILL_TIME_MILLISEC);
                 refillCounter();
             } catch (InterruptedException e) {
                 return;
